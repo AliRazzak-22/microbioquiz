@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microbiology Lec 1 - Final Exam Simulator</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --success-color: #27ae60;
+            --error-color: #c0392b;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 800px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .header p {
+            margin: 5px 0 0;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background-color: #eee;
+            width: 100%;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--accent-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .quiz-body {
+            padding: 30px;
+        }
+
+        .question-number {
+            color: var(--accent-color);
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #e0e0e0;
+            padding: 15px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 1rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--accent-color);
+            background-color: #f7fbff;
+        }
+
+        .option-btn.selected {
+            border-color: var(--primary-color);
+            background-color: #e8ecef;
+        }
+
+        .option-btn.correct {
+            border-color: var(--success-color);
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .option-btn.wrong {
+            border-color: var(--error-color);
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+            border-left: 5px solid var(--accent-color);
+            display: none;
+        }
+
+        .feedback h4 {
+            margin: 0 0 5px;
+            color: var(--primary-color);
+        }
+
+        .controls {
+            padding: 20px 30px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #fafafa;
+        }
+
+        .btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+
+        .btn-next {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-next:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-next:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        .score-board {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* Result Screen */
+        .result-screen {
+            text-align: center;
+            padding: 50px 20px;
+            display: none;
+        }
+
+        .final-score {
+            font-size: 3rem;
+            color: var(--accent-color);
+            margin: 20px 0;
+        }
+
+        .restart-btn {
+            background-color: var(--success-color);
+            color: white;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div class="header">
+        <h1>Microbiology Exam Simulator</h1>
+        <p>Lecture 1 - Dr. Abbas Style</p>
+    </div>
+    
+    <div class="progress-bar">
+        <div class="progress-fill" id="progress"></div>
+    </div>
+
+    <div class="quiz-body" id="quiz-body">
+        <span class="question-number" id="q-number">Question 1 of 50</span>
+        <div class="question-text" id="q-text">Loading question...</div>
+        
+        <div class="options-grid" id="options-container">
+            </div>
+
+        <div class="feedback" id="feedback-area">
+            <h4>Explanation:</h4>
+            <p id="feedback-text"></p>
+        </div>
+    </div>
+
+    <div class="result-screen" id="result-screen">
+        <h2>Exam Completed!</h2>
+        <p>Your Mastery Level of Lecture 1:</p>
+        <div class="final-score" id="final-score">0 / 50</div>
+        <p id="pass-fail-msg"></p>
+        <button class="btn restart-btn" onclick="restartQuiz()">Retake Exam</button>
+    </div>
+
+    <div class="controls" id="controls">
+        <div class="score-board">Score: <span id="current-score">0</span></div>
+        <button class="btn btn-next" id="next-btn" onclick="nextQuestion()" disabled>Next Question</button>
+    </div>
+</div>
+
+<script>
+    // The 50 Questions Data Base
+    const questions = [
+        {
+            q: "Who is considered the 'Father of Microbiology'?",
+            options: ["Robert Koch", "Louis Pasteur", "Antony Van Leeuwenhoek", "Alexander Fleming"],
+            correct: 1,
+            hint: "He invented pasteurization and the germ theory."
+        },
+        {
+            q: "Which scientist discovered the 'Tubercle bacillus' (Mycobacterium tuberculosis)?",
+            options: ["Louis Pasteur", "Robert Koch", "Edward Jenner", "Antony Van Leeuwenhoek"],
+            correct: 1,
+            hint: "He is known as the Father of Practical Bacteriology."
+        },
+        {
+            q: "What is the primary component of the cell wall in Fungi?",
+            options: ["Cellulose", "Peptidoglycan", "Chitin", "Lipids"],
+            correct: 2,
+            hint: "This complex sugar distinguishes fungi from plants."
+        },
+        {
+            q: "Viruses lack cellular machinery and consist of genetic material enclosed in a protein coat called a:",
+            options: ["Capsule", "Capsid", "Cell wall", "Membrane"],
+            correct: 1,
+            hint: "The protein shell of a virus."
+        },
+        {
+            q: "Which scientist invented the first microscope and discovered the microbial world?",
+            options: ["Robert Koch", "Antony Van Leeuwenhoek", "Louis Pasteur", "Alexander Fleming"],
+            correct: 1,
+            hint: "His microscopes could magnify 200-300 times."
+        },
+        {
+            q: "What term refers to the degree or extent to which a microorganism can cause disease?",
+            options: ["Pathogenicity", "Virulence", "Infection", "Symbiosis"],
+            correct: 1,
+            hint: "A quantitative measure of pathogenicity."
+        },
+        {
+            q: "Which infectious agents are 'misfolded proteins' associated with Mad Cow Disease?",
+            options: ["Viroids", "Prions", "Viruses", "Bacteria"],
+            correct: 1,
+            hint: "They contain no DNA or RNA."
+        },
+        {
+            q: "Bacteria primarily reproduce asexually through a process called:",
+            options: ["Budding", "Mitosis", "Binary fission", "Meiosis"],
+            correct: 2,
+            hint: "Division into two identical daughter cells."
+        },
+        {
+            q: "Which branch of microbiology deals with the study of fungi?",
+            options: ["Bacteriology", "Virology", "Mycology", "Parasitology"],
+            correct: 2,
+            hint: "From the Greek word 'mukes'."
+        },
+        {
+            q: "Fleming discovered Penicillin accidentally from a mold known as:",
+            options: ["Aspergillus niger", "Penicillium notatum", "Candida albicans", "Saccharomyces cerevisiae"],
+            correct: 1,
+            hint: "The antibiotic name comes from the mold name."
+        },
+        {
+            q: "Which of the following describes 'Commensalism'?",
+            options: ["Both organisms benefit", "One benefits, the other is harmed", "One benefits, the other is neither helped nor harmed", "Both organisms are harmed"],
+            correct: 2,
+            hint: "A neutral relationship for the host."
+        },
+        {
+            q: "Small infectious RNA molecules that cause diseases in plants are called:",
+            options: ["Prions", "Viroids", "Viruses", "Bacteria"],
+            correct: 1,
+            hint: "They lack a protein coat."
+        },
+        {
+            q: "Who introduced the use of solid media (agar-agar) for pure culture techniques?",
+            options: ["Louis Pasteur", "Robert Koch", "Alexander Fleming", "Edward Jenner"],
+            correct: 1,
+            hint: "Used agar from seaweed."
+        },
+        {
+            q: "What is 'Dysbiosis'?",
+            options: ["Complete absence of bacteria", "An imbalance in the microbiota leading to health issues", "A beneficial relationship", "Bacterial reproduction"],
+            correct: 1,
+            hint: "The opposite of a balanced normal flora."
+        },
+        {
+            q: "Which group of bacteria includes Mycoplasma, Chlamydia, and Rickettsia?",
+            options: ["Typical bacteria", "Atypical bacteria", "Archaea", "Fungi"],
+            correct: 1,
+            hint: "They have unusual characteristics (e.g., no cell wall)."
+        },
+        {
+            q: "In binomial nomenclature, the species name is always written in:",
+            options: ["All capital letters", "Lowercase", "Initial capital letter", "Bold text"],
+            correct: 1,
+            hint: "Genus is Capitalized, species is..."
+        },
+        {
+            q: "Which scientist coined the term 'anaerobic'?",
+            options: ["Robert Koch", "Louis Pasteur", "Alexander Fleming", "Antony Van Leeuwenhoek"],
+            correct: 1,
+            hint: "Differentiated between aerobic and anaerobic bacteria."
+        },
+        {
+            q: "What are 'Prebiotics'?",
+            options: ["Live beneficial microorganisms", "Antibiotics", "Compounds in food that promote beneficial microbe growth", "Viral agents"],
+            correct: 2,
+            hint: "Food for the normal flora."
+        },
+        {
+            q: "Protozoa primarily move using structures like flagella, cilia, or:",
+            options: ["Hyphae", "Pseudopodia", "Pili", "Capsids"],
+            correct: 1,
+            hint: "Temporary extensions of the cell membrane."
+        },
+        {
+            q: "Which of the following is NOT a domain of life?",
+            options: ["Bacteria", "Archaea", "Eukarya", "Viruses"],
+            correct: 3,
+            hint: "They are not considered living organisms."
+        },
+        {
+            q: "Alexander Fleming discovered Lysozyme in which bodily fluid?",
+            options: ["Blood", "Nasal secretion", "Urine", "Gastric acid"],
+            correct: 1,
+            hint: "It dissolved bacteria."
+        },
+        {
+            q: "Which structure allows bacteria to exchange genetic material?",
+            options: ["Flagella", "Ribosomes", "Pili (via Conjugation)", "Capsule"],
+            correct: 2,
+            hint: "Horizontal gene transfer method."
+        },
+        {
+            q: "Helminths belong to which Kingdom?",
+            options: ["Protista", "Fungi", "Animalia", "Plantae"],
+            correct: 2,
+            hint: "They are multicellular parasitic worms."
+        },
+        {
+            q: "Which scientist developed the Anthrax vaccine by incubation at 40-42°C?",
+            options: ["Robert Koch", "Louis Pasteur", "Alexander Fleming", "Edward Jenner"],
+            correct: 1,
+            hint: "Using the process of 'attenuation'."
+        },
+        {
+            q: "Genomic regions in bacteria that contain genes encoding virulence factors are called:",
+            options: ["Plasmids", "Pathogenicity Islands", "Ribosomes", "Endospores"],
+            correct: 1,
+            hint: "Islands of genes related to disease."
+        },
+        {
+            q: "Which of the following is a harmful effect of normal flora?",
+            options: ["Synthesis of Vitamin K", "Protection against pathogens", "Opportunistic infections", "Digestion of nutrients"],
+            correct: 2,
+            hint: "When they enter sterile areas or host is weak."
+        },
+        {
+            q: "Fungi reproduce asexually by:",
+            options: ["Binary fission only", "Spores, budding, or fragmentation", "Conjugation", "Transformation"],
+            correct: 1,
+            hint: "Yeasts bud, molds use spores."
+        },
+        {
+            q: "Which scientist established the 'Germ Theory of Disease'?",
+            options: ["Louis Pasteur", "Alexander Fleming", "Antony Van Leeuwenhoek", "Carl Linnaeus"],
+            correct: 0,
+            hint: "Visualized that diseases are caused by microorganisms."
+        },
+        {
+            q: "What is the function of the bacterial capsule/adhesion molecules?",
+            options: ["Protein synthesis", "Motility", "Evading host defenses and attachment", "Reproduction"],
+            correct: 2,
+            hint: "Key virulence factors."
+        },
+        {
+            q: "Satellites are nucleic acids that depend on what for replication?",
+            options: ["Bacteria", "Helper viruses", "Fungi", "Prions"],
+            correct: 1,
+            hint: "Cannot replicate alone."
+        },
+        {
+            q: "Who is known as the 'Father of Practical Bacteriology'?",
+            options: ["Louis Pasteur", "Robert Koch", "Alexander Fleming", "Antony Van Leeuwenhoek"],
+            correct: 1,
+            hint: "Perfected techniques like pure culture."
+        },
+        {
+            q: "Antibiotic-associated diarrhea (e.g., C. difficile) is often a result of:",
+            options: ["Probiotics", "Disruption of normal flora (Dysbiosis)", "Vitamin deficiency", "Viral infection"],
+            correct: 1,
+            hint: "Antibiotics kill the good bacteria too."
+        },
+        {
+            q: "Which microorganism is described as 'prokaryotic lacking a true nucleus'?",
+            options: ["Fungi", "Protozoa", "Bacteria", "Helminths"],
+            correct: 2,
+            hint: "Domain Bacteria."
+        },
+        {
+            q: "Koch's Postulates are used to:",
+            options: ["Classify bacteria", "Establish the causative role between a microbe and a disease", "Develop vaccines", "Treat viruses"],
+            correct: 1,
+            hint: "Proof that X causes Y."
+        },
+        {
+            q: "What is the highest level of classification?",
+            options: ["Kingdom", "Phylum", "Domain", "Genus"],
+            correct: 2,
+            hint: "Broader than Kingdom."
+        },
+        {
+            q: "Parasitology involves the study of:",
+            options: ["Viruses", "Parasites that infect humans (Protozoa and Helminths)", "Fungal infections", "Bacterial classification"],
+            correct: 1,
+            hint: "Living on or within a host."
+        },
+        {
+            q: "The fungal body mass made of networks of hyphae is called:",
+            options: ["Mycelium", "Spore", "Yeast", "Capsid"],
+            correct: 0,
+            hint: "The vegetative part."
+        },
+        {
+            q: "Which of the following is NOT a characteristic of Viruses?",
+            options: ["Contain DNA or RNA", "Reproduce by binary fission", "Obligate intracellular parasites", "Lack metabolism"],
+            correct: 1,
+            hint: "Viruses don't divide like cells."
+        },
+        {
+            q: "Robert Koch introduced staining techniques using:",
+            options: ["Aniline dyes", "Food coloring", "Plant extracts", "Silver nitrate"],
+            correct: 0,
+            hint: "For better contrast."
+        },
+        {
+            q: "What is the scientific name for modern humans?",
+            options: ["Homo erectus", "Homo sapiens", "Homo habilis", "Australopithecus"],
+            correct: 1,
+            hint: "Genus Homo, species sapiens."
+        },
+        {
+            q: "Which agent causes 'Potato spindle tuber' disease?",
+            options: ["Prion", "Viroid", "Virus", "Bacterium"],
+            correct: 1,
+            hint: "Naked RNA molecule."
+        },
+        {
+            q: "Normal flora in the gut helps in the synthesis of:",
+            options: ["Vitamin C", "Vitamin K and B vitamins", "Antibiotics", "Insulin"],
+            correct: 1,
+            hint: "Important for clotting."
+        },
+        {
+            q: "Which term describes a relationship where one organism benefits at the expense of the host?",
+            options: ["Mutualism", "Commensalism", "Parasitism", "Symbiosis"],
+            correct: 2,
+            hint: "The host is harmed."
+        },
+        {
+            q: "Which of the following is an example of an Endogenous Infection?",
+            options: ["Flu virus from a friend", "Bacteria from the gut entering the abdominal cavity", "Malaria", "Food poisoning"],
+            correct: 1,
+            hint: "From your own flora."
+        },
+        {
+            q: "Who discovered Vibrio cholerae?",
+            options: ["Louis Pasteur", "Robert Koch", "Alexander Fleming", "Antony Van Leeuwenhoek"],
+            correct: 1,
+            hint: "Causative agent of cholera."
+        },
+        {
+            q: "The names of infectious agents can be derived from all EXCEPT:",
+            options: ["Geographic locality", "Name of the scientist", "Stock market trends", "Name of the disease caused"],
+            correct: 2,
+            hint: "Irrelevant to biology."
+        },
+        {
+            q: "Probiotics are best defined as:",
+            options: ["Food for bacteria", "Live microorganisms that provide health benefits", "Antibacterial soaps", "Fungal toxins"],
+            correct: 1,
+            hint: "Restores balance."
+        },
+        {
+            q: "Which factor generally reduces the virulence of a pathogen in an evolutionary trade-off?",
+            options: ["Need for transmission", "Antibiotic resistance", "Toxin production", "Rapid reproduction"],
+            correct: 0,
+            hint: "Host must live long enough to spread it."
+        },
+        {
+            q: "Fungi are classified as:",
+            options: ["Prokaryotes", "Autotrophs", "Heterotrophic Eukaryotes", "Archaea"],
+            correct: 2,
+            hint: "Eukaryotes needing external food."
+        },
+        {
+            q: "The 'Germ Theory' replaced the idea of spontaneous generation. Who achieved this?",
+            options: ["Louis Pasteur", "Alexander Fleming", "Robert Koch", "Edward Jenner"],
+            correct: 0,
+            hint: "Proved microbes cause disease."
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const quizBody = document.getElementById('quiz-body');
+    const resultScreen = document.getElementById('result-screen');
+    const controls = document.getElementById('controls');
+    
+    // Initialize Quiz
+    function loadQuestion() {
+        answered = false;
+        const qData = questions[currentQuestionIndex];
+        
+        document.getElementById('q-number').innerText = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+        document.getElementById('q-text').innerText = qData.q;
+        document.getElementById('feedback-area').style.display = 'none';
+        document.getElementById('next-btn').disabled = true;
+
+        const optsContainer = document.getElementById('options-container');
+        optsContainer.innerHTML = '';
+
+        qData.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            // Lettering A, B, C, D
+            const letter = String.fromCharCode(65 + index);
+            btn.innerHTML = `<strong>${letter})</strong>&nbsp;&nbsp;${opt}`;
+            btn.onclick = () => checkAnswer(index, btn);
+            optsContainer.appendChild(btn);
+        });
+
+        // Update progress bar
+        const progress = ((currentQuestionIndex) / questions.length) * 100;
+        document.getElementById('progress').style.width = `${progress}%`;
+    }
+
+    function checkAnswer(selectedIndex, btnElement) {
+        if(answered) return;
+        answered = true;
+
+        const qData = questions[currentQuestionIndex];
+        const allBtns = document.querySelectorAll('.option-btn');
+
+        if(selectedIndex === qData.correct) {
+            btnElement.classList.add('correct');
+            score++;
+            document.getElementById('current-score').innerText = score;
+        } else {
+            btnElement.classList.add('wrong');
+            // Highlight correct one
+            allBtns[qData.correct].classList.add('correct');
+        }
+
+        // Show rationale
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackText = document.getElementById('feedback-text');
+        feedbackText.innerText = qData.hint ? `Hint/Note: ${qData.hint}` : "Correct answer indicated above.";
+        feedbackArea.style.display = 'block';
+
+        document.getElementById('next-btn').disabled = false;
+    }
+
+    function nextQuestion() {
+        if(currentQuestionIndex < questions.length - 1) {
+            currentQuestionIndex++;
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        quizBody.style.display = 'none';
+        controls.style.display = 'none';
+        resultScreen.style.display = 'block';
+        document.getElementById('progress').style.width = '100%';
+
+        document.getElementById('final-score').innerText = `${score} / ${questions.length}`;
+        
+        const msg = document.getElementById('pass-fail-msg');
+        if(score >= 40) {
+            msg.innerHTML = "<span style='color:green'>Excellent! You are ready for Dr. Abbas's exam.</span>";
+        } else if (score >= 25) {
+            msg.innerHTML = "<span style='color:orange'>Good effort, but review the lectures again.</span>";
+        } else {
+            msg.innerHTML = "<span style='color:red'>You need to study Lecture 1 from scratch.</span>";
+        }
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        document.getElementById('current-score').innerText = '0';
+        resultScreen.style.display = 'none';
+        quizBody.style.display = 'block';
+        controls.style.display = 'flex';
+        loadQuestion();
+    }
+
+    // Start
+    loadQuestion();
+
+</script>
+
+</body>
+</html>
